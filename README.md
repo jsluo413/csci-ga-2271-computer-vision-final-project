@@ -7,3 +7,6 @@ Data: [hemibrain](https://www.janelia.org/project-team/flyem/hemibrain) cleaned 
 ## Contents
 
 - `GLOSSARY.md`: project terminology (fragment, end, break site, partner, …). Use these terms in code and reports.
+- `docs/DATA_CONTRACT.md`: data sources, synthetic cut rules, ground truth, method I/O and evaluation metrics. Sections marked **OPEN** are not settled yet.
+- `docs/CURRENT_TASK.md`: current goal, steps and open questions.
+- `data/pilot_ids100.txt`: the 100 hemibrain body ids of the pilot set.
