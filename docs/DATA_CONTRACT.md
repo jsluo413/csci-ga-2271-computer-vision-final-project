@@ -2,7 +2,7 @@
 
 > **Contract:** ground-truth data schema, synthetic fracture rules, unified model I/O, and evaluation metrics. Every method is scored by one benchmark against these definitions, so a silent change would make past and future results incomparable. Changes to settled sections, and to the evaluation scripts that implement them, are proposed as a diff and reviewed before merging. Sections marked **OPEN** are still being designed.
 
-**Review status (2026-11-02):** R1 (input randomization), R2 (output schema), and R4 (neuron-level success, with the class-specific edge conditions below) are confirmed. R3 (matching) requires a separate design review before it is settled. Other **OPEN** entries name unresolved configuration or procedure choices; no default values are implied.
+**Review status (2026-11-02):** R1 (input randomization), R2 (output schema), and R4 (neuron-level success, with the class-specific edge conditions below) are confirmed. **Proposed 2026-11-03, pending review:** v1 purpose statement (§2.3), difficulty fields on synthetic-cut records with per-stratum reporting (§2.6, §4.3), and optional `score` on predicted sites and connections (§3.2, backward compatible with R2). R3 (matching) requires a separate design review before it is settled. Other **OPEN** entries name unresolved configuration or procedure choices; no default values are implied.
 
 ## 1. Raw Data Sources & Coordinate Frames
 - **Source Path:** `/storage/zhougroup/FlyEM/hemibrain/`
@@ -27,6 +27,8 @@ Ground truth comes only from our own synthetic cuts. neuPrint `heal_skeleton` su
 ### 2.3 v1 cut rules
 
 All v1 cuts produce two `type = end` break sites that are each other's partner.
+
+**Purpose of v1:** validate the generator, GT records and evaluator end to end, not compare recovery methods. Seam-only locations, branch clearance and end-to-end cuts make v1 the easiest break class, so a geometric baseline is expected to score near the ceiling; method comparisons wait for v2 and the difficulty strata in §2.6.
 
 | Constraint | Rule | Why |
 | --- | --- | --- |
@@ -67,7 +69,9 @@ These records specify the information required, independently of serialization f
 | End | `end_id`, `fragment_id`, `centre_um` (3 coordinates), `region_vertex_ids` (indices into the final fragment mesh), `label` from §2.4. |
 | Break site | `site_id`, `fragment_id`, `centre_um`, `region_vertex_ids`, `type` ∈ {`end`, `side`}, `end_direction` (3-vector for `end`, null for `side`), and `partner`. In v1 the site refers to its labelled End record and always has `type = end`. |
 | Partner | `fragment_id`, `attachment_point_um` (3 coordinates), `partner_type` ∈ {`end`, `side`}; v1 also requires `partner_site_id` and always has `partner_type = end`. |
-| Synthetic cut | `cut_id`, the two `site_id`s; their partner references are reciprocal. |
+| Synthetic cut | `cut_id`, the two `site_id`s; their partner references are reciprocal. Difficulty fields, computed by the generator from final fragment geometry: `gap_um` (realized surface-to-surface gap after capping), `local_radius_um` (neurite radius at the cut, from the gap-application step), `n_other_ends_within_r` (ends found by §2.5 on any other fragment of the neuron within `match_radius_um` of either site centre, including unlabeled ends; recomputed when `match_radius_um` changes). |
+
+**Why difficulty fields:** every metric in §4.2 is also reported per stratum (gap, radius, candidate count). Without strata the benchmark yields one aggregate and cannot show which break classes a method fails on; the fields are free to compute at generation time and cost a record-format change if added later.
 
 **OPEN — attachment convention:** `partner_attachment_rule` must specify the partner attachment point on the capped geometry (e.g. the partner centre), with checks against the recorded cut pair. **Why:** the attachment point determines the connecting direction, so it must be reproducible.
 
@@ -110,11 +114,12 @@ The method derives any point cloud, skeleton or graph from these meshes. Source 
 
 ```text
 predicted_sites: [{predicted_site_id, fragment_id,
-                   positions_um: float[P, 3], direction: optional float[3]}]
-predicted_connections: [{site_a_id, site_b_id}]
+                   positions_um: float[P, 3], direction: optional float[3],
+                   score: optional float}]
+predicted_connections: [{site_a_id, site_b_id, score: optional float}]
 ```
 
-Each site contains a nonempty set of finite positions (sampled points, skeleton nodes, or other geometric positions), with a valid input fragment id; each connection references two returned site ids. **Why:** the evaluator needs explicit sites and connections, and same-fragment matching requires fragment identity. Position-set extent remains **OPEN** (§2.7).
+Each site contains a nonempty set of finite positions (sampled points, skeleton nodes, or other geometric positions), with a valid input fragment id; each connection references two returned site ids. `score` is an optional confidence in [0, 1]; a missing score is treated as 1.0, so methods without calibrated confidence remain valid. **Why:** scores let the evaluator report precision–recall curves and threshold sensitivity in addition to the single operating point of §4.2; comparing representations at one uncalibrated threshold each is not informative. **Why:** the evaluator needs explicit sites and connections, and same-fragment matching requires fragment identity. Position-set extent remains **OPEN** (§2.7).
 
 This schema specifies data interchange; representation, model and recovery-method design are separate tasks. Optional directions support diagnostics and an extension-line baseline, and do not affect site matching. **Why:** geometric direction estimates should not change which sites count as detected.
 
@@ -162,6 +167,8 @@ Counts: `n_gt_sites` = synthetic break sites (GT); `n_matched_sites` = GT sites 
 On broken neurons, a predicted site unmatched to any synthetic break site is `unscored`; a predicted connection is `unscored` if neither endpoint matches a synthetic break site. A connection touching a matched synthetic site and the wrong partner is scored as wrong (§4.2). **Why:** GT exists only for synthetic cuts; a real break end may be a valid prediction, and linking a synthetic end incorrectly must still count as an error.
 
 Count and report unscored predicted sites and connections separately on broken neurons. **Why:** this shows how many predictions fall outside synthetic GT, including possible real breaks, without asserting that those predictions are correct.
+
+Report every §4.2 metric per difficulty stratum of the synthetic-cut fields in §2.6 (`gap_um`, `local_radius_um`, `n_other_ends_within_r`); bin edges are set from the pilot's measured distributions and stored in evaluation config. When scores are returned (§3.2), also report detection and connection precision–recall curves across score thresholds.
 
 Report per-neuron metrics, outliers and failure cases alongside aggregates, including generation/end-finding failures, zero-cut neurons, matching ambiguities and duplicate detections. Keep element-level and direction diagnostics separate from the object metrics. **Why:** aggregate scores can hide systematic failures and representation-dependent behavior.
 
