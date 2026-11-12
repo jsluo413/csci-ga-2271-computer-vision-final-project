@@ -1,0 +1,23 @@
+{
+  "min_cable_um": 50,
+  "soma_exclude_radii": 1.0,
+  "rate_per_mm": 2.9,
+  "min_events": 1,
+  "mix": {
+    "ball": 0.9,
+    "side": 0.05,
+    "plane": 0.05
+  },
+  "max_tries": 50,
+  "g_scale": 1.0,
+  "g_shift": 0.25,
+  "g_min": 0.45,
+  "g_max": 10.0,
+  "place": "small_side",
+  "small_side_tol": 0.2,
+  "min_piece_um": 2.0,
+  "plane_radius_um": 3.0,
+  "plane_min_cables": 2,
+  "plane_tangent_len_um": 1.0,
+  "gap_csv": "data/example_gaps.csv"
+}
