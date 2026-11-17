@@ -45,12 +45,13 @@ class Tokens:
     s: np.ndarray              # (T,) arc length from the component's root along the tree, mean over the valid nodes, µm
     comp: np.ndarray           # (T,) component label in the tokenized skeleton
     soma_boundary: np.ndarray  # (T,) bool, the token holds a node flagged by `remove_soma`
+    on_loop: np.ndarray        # (T,) bool, the token holds cable of a loop edge (NSK only, see `tokenize`); all False for an SWC
     node: np.ndarray           # (T, K) index of each node in the tokenized skeleton, -1 on padded nodes
 
 
 @dataclass
 class CropTokens:
-    """The M tokens of one crop. `valid`, `path`, `k`, `s`, `comp`, `soma_boundary` are the whole neuron's values."""
+    """The M tokens of one crop. `valid`, `path`, `k`, `s`, `comp`, `soma_boundary`, `on_loop` are the whole neuron's values."""
     feat: np.ndarray           # (M, K, 4) node offsets / feat_scale_um; log r unchanged
     center: np.ndarray         # (M, 3) (center - x0) / radius_um
     valid: np.ndarray
@@ -59,6 +60,7 @@ class CropTokens:
     s: np.ndarray
     comp: np.ndarray
     soma_boundary: np.ndarray
+    on_loop: np.ndarray
     idx: np.ndarray            # (M,) index of the token in the whole neuron's Tokens
     prev: np.ndarray           # (M,) predecessor, re-indexed to the crop; -1 when there is none or it lies outside the ball
     crop_boundary: np.ndarray  # (M,) bool, the predecessor or a successor is not in the crop
@@ -121,10 +123,14 @@ def reroot_at_tips(f: SkeletonFragments) -> tuple[SkeletonFragments, int]:
     return SkeletonFragments(f.xyz, f.radius, parent, f.comp, f.degree), len(move)
 
 
-def root_dist(f: SkeletonFragments) -> np.ndarray:
-    """(N,) cable from each node up to the root of its component, µm."""
+def root_dist(f: SkeletonFragments, edge_w: np.ndarray | None = None) -> np.ndarray:
+    """(N,) cable from each node up to the root of its component, µm.
+
+    edge_w: (N,) weight of the edge from each node to its parent, summed instead of the edge length.
+    """
     up = np.where(f.parent >= 0, f.parent, np.arange(len(f.parent)))
-    d = np.linalg.norm(f.xyz - f.xyz[up], axis=1)  # d = cable from each node to `up`
+    # d = cable from each node to `up`
+    d = np.linalg.norm(f.xyz - f.xyz[up], axis=1) if edge_w is None else np.where(f.parent >= 0, edge_w, 0.0)
     while True:
         nxt = up[up]
         if np.array_equal(nxt, up):
@@ -208,7 +214,11 @@ def resample(f: SkeletonFragments, step_um: float) -> tuple[SkeletonFragments, n
     xyz[last], radius[last] = f.xyz[end], f.radius[end]          # end nodes are kept as they are
     parent = np.arange(R - 1, R - 1 + len(q))
     parent[first] = new[P.start]
-    r = fragments_from_parent(np.concatenate([f.xyz[root], xyz]), np.r_[f.radius[root], radius], np.r_[np.full(R, -1), parent])
+    all_xyz = np.concatenate([f.xyz[root], xyz])
+    all_rad = np.r_[f.radius[root], radius]
+    all_par = np.r_[np.full(R, -1), parent]
+    r = (fragments_from_parent(all_xyz, all_rad, all_par) if len(all_par)
+         else SkeletonFragments(all_xyz, all_rad, all_par.astype(np.int64), np.zeros(0, np.int64), np.zeros(0, np.int64)))
 
     s0 = root_dist(f)
     s = s0[P.start[q]] + t
@@ -223,13 +233,16 @@ def resample(f: SkeletonFragments, step_um: float) -> tuple[SkeletonFragments, n
 # ---------------------------------------------------------------- tokens and crop
 
 def tokenize(f: SkeletonFragments, nodes_per_token: int, radius_floor_um: float,
-             s: np.ndarray | None = None, soma_boundary: np.ndarray | None = None) -> Tokens:
+             s: np.ndarray | None = None, soma_boundary: np.ndarray | None = None, on_loop: np.ndarray | None = None) -> Tokens:
     """Cut every unbranched path of `f` (rooted at tips) into windows of `nodes_per_token` consecutive nodes.
 
     No node is shared by two tokens of one path; the interval between two tokens belongs to neither. A branch
     node is in its parent path's last token and in each child path's first token.
     s: (N,) arc length of each node from its root; default: cable along `f` itself.
     soma_boundary: (N,) bool node flag; default: none.
+    on_loop: (N,) bool, the interval from the node's parent to the node holds cable of a loop edge; default: none.
+             A token is on a loop when one of its nodes has the flag. The start node of a path is not counted:
+             the interval that ends there belongs to the parent path. Every interval then counts for one token.
     """
     K, P = nodes_per_token, _paths(f)
     nP, cnt = len(P.start), np.diff(P.ptr)
@@ -258,8 +271,10 @@ def tokenize(f: SkeletonFragments, nodes_per_token: int, radius_floor_um: float,
     prev = np.arange(T) - 1
     prev[toff[:-1]] = np.where(up >= 0, toff[up + 1] - 1, -1)
     flag = np.zeros(len(f.parent), bool) if soma_boundary is None else soma_boundary
+    loop = (np.zeros(len(f.parent), bool) if on_loop is None else on_loop)[nd] & valid
+    loop[toff[:-1], 0] = False
     return Tokens(feat, center, valid, path, k, prev, ((root_dist(f) if s is None else s)[nd] * w).sum(1),
-                  f.comp[node[:, 0]], (flag[nd] & valid).any(1), node)
+                  f.comp[node[:, 0]], (flag[nd] & valid).any(1), loop.any(1), node)
 
 
 def collinear(tok: Tokens, src_edge: np.ndarray, s: np.ndarray, f: SkeletonFragments) -> np.ndarray:
@@ -297,7 +312,7 @@ def crop(tok: Tokens, x0: np.ndarray, radius_um: float, feat_scale_um: float, ma
     feat = tok.feat[idx].copy()
     feat[..., :3] /= feat_scale_um
     return CropTokens(feat, (tok.center[idx] - x0) / radius_um, tok.valid[idx], tok.path[idx], tok.k[idx], tok.s[idx],
-                      tok.comp[idx], tok.soma_boundary[idx], idx, np.where(has[idx], new[tok.prev[idx]], -1), cut[idx],
+                      tok.comp[idx], tok.soma_boundary[idx], tok.on_loop[idx], idx, np.where(has[idx], new[tok.prev[idx]], -1), cut[idx],
                       radius_eff, n_inside)
 
 
