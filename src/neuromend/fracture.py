@@ -376,13 +376,22 @@ def fracture(
     cfg: dict,
     rng: np.random.Generator,
     soma: tuple[np.ndarray, float] | None = None,
+    *,
+    gap_range_um: tuple[float, float] | None = None,
 ) -> FractureResult:
-    """Cut `f` with synthetic fractures drawn from `cfg`, outside the soma region."""
+    """Cut outside the soma. With a gap range, every pair of surviving ends of a cut
+    must have straight-line separation in [lo, hi) µm. The sampled removal length
+    is a proposal; only the realized node separations determine acceptance.
+    """
     if not cfg["mix"] or set(cfg["mix"]) - set(ACTIONS):
         raise ValueError("expected a mixture of ball, side and plane cuts")
     weights = np.asarray(list(cfg["mix"].values()), float)
     if not np.isfinite(weights).all() or np.any(weights < 0) or weights.sum() <= 0:
         raise ValueError("expected nonnegative cut weights with positive sum")
+    if gap_range_um is not None:
+        lo, hi = gap_range_um
+        if not (0 <= lo < hi < math.inf):
+            raise ValueError("gap_range_um requires finite bounds 0 <= lo < hi")
     t = _Tree(f, cfg["min_cable_um"], soma_region(f, cfg, soma))
     pool = gap_pool(cfg["gap_csv"], cfg["g_min"], cfg["g_max"])
     rejected, unplaced = dict.fromkeys(ACTIONS, 0), dict.fromkeys(ACTIONS, 0)
@@ -397,7 +406,11 @@ def fracture(
                 gap, small = pool[
                     rng.integers(len(pool))
                 ]  # one real baseline gap: its length and its small fragment
-                g = max(float(cfg["g_scale"] * gap - cfg["g_shift"]), 0.0)
+                g = (
+                    rng.uniform(lo, hi)
+                    if gap_range_um is not None
+                    else max(float(cfg["g_scale"] * gap - cfg["g_shift"]), 0.0)
+                )
                 # the cut itself eats g/2 of the smaller side (g for a side arm), so aim that much higher
                 target = (
                     float(small) + (g if action == "side" else g / 2)
@@ -406,6 +419,13 @@ def fracture(
                 )
                 cuts = _SAMPLER[action](t, rng, g, cfg, target)
                 if cuts and all(t.valid(S, edge, ends) for S, edge, ends, _ in cuts):
+                    if gap_range_um is not None and not all(
+                        lo <= t.d(u, v) < hi
+                        for _, _, ends, _ in cuts
+                        for u, v in combinations(ends, 2)
+                    ):
+                        rejected[action] += 1
+                        continue
                     for S, edge, ends, removed_len in cuts:
                         t.commit(S, edge, ends)
                         done.append((action, event, g, S, edge, ends, removed_len))
