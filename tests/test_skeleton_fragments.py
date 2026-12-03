@@ -82,3 +82,20 @@ def test_cycle_and_duplicate_id_rejected(tmp_path):
         with pytest.raises(ValueError, match=expected):
             load_fragments(path, 1)
 
+
+def test_tree_cost_matches_independent_block_search():
+    from neuromend.skeleton_fragments import fragments_from_parent
+    from neuromend.tip_mst import tip_forests
+
+    for seed in range(8):
+        rng = np.random.default_rng(seed)
+        nodes = rng.normal(size=(21, 3))
+        parent = np.arange(21) - 1
+        parent[::3] = -1
+        f = fragments_from_parent(nodes, np.ones(21), parent)
+        left, right, d = baseline_gaps(f)
+        rows, _, _, _ = tip_forests(
+            f.xyz, f.comp, f.neighbors(), lookback_um=1, penalty_um=0, pair_block=2
+        )
+        assert len(left) == len(rows) == 6
+        assert np.isclose(d[f.comp[left], f.comp[right]].sum(), sum(w for a, b, w in rows))
