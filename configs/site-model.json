@@ -1,0 +1,35 @@
+{
+  "model": {
+    "width": 128,
+    "layers": 4,
+    "heads": 4,
+    "dropout": 0.0,
+    "fourier_bands": 5,
+    "scale_um": 2.0,
+    "use_radius": true,
+    "sigma_um": 0.2,
+    "site_tol_um": 1.0,
+    "surf_weight": 1.0,
+    "node_weight": 1.0,
+    "refine_um": 0.3,
+    "blend_um": 0.4
+  },
+  "train": {
+    "steps": 4000,
+    "batch": 32,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "amp": true,
+    "pts_per_side": 256,
+    "nodes_per_side": 96,
+    "ctx_tokens": 32,
+    "jitter_um": 0.02,
+    "eval_rotations": 4,
+    "eval_batch": 64,
+    "log_every": 200
+  },
+  "kfold": {
+    "folds": 5,
+    "seed": 20261210
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "bound_um": 3.0,
+  "local_radius_um": 5.0,
+  "model": {
+    "hidden": [
+      64,
+      128,
+      256
+    ],
+    "head": [
+      128
+    ],
+    "margin_um": 0.25,
+    "softmin_um": 0.05,
+    "pair_weight": 1.0,
+    "reg_weight": 3.0,
+    "reg_power": 2
+  },
+  "train": {
+    "steps": 1000,
+    "batch_edges": 64,
+    "max_pos": 8,
+    "hard_neg": 32,
+    "rand_neg": 32,
+    "reg_candidates": 512,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "eval_candidates": 20000,
+    "eval_rolls": 4
+  },
+  "rungs": {
+    "S1": {
+      "radius": false
+    },
+    "S1r": {
+      "radius": true
+    }
+  },
+  "kfold": {
+    "folds": 5,
+    "seed": 20261210
+  }
+}
