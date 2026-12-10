@@ -1,13 +1,15 @@
-# Data & Evaluation Contract (`docs/DATA_CONTRACT.md`)
+> **Archived pilot, November 2026.** This document records the original Hemibrain proposal. See the [current project](../../README.md) for the implemented experiments.
+
+# Data & Evaluation Contract (`docs/pilot/DATA_CONTRACT.md`)
 
 > **Contract:** ground-truth data schema, synthetic fracture rules, unified model I/O, and evaluation metrics. Every method is scored by one benchmark against these definitions, so a silent change would make past and future results incomparable. Changes to settled sections, and to the evaluation scripts that implement them, are proposed as a diff and reviewed before merging. Sections marked **OPEN** are still being designed.
 
 **Review status (2026-11-02):** R1 (input randomization), R2 (output schema), and R4 (neuron-level success, with the class-specific edge conditions below) are confirmed. **Proposed 2026-11-03, pending review:** v1 purpose statement (§2.3), difficulty fields on synthetic-cut records with per-stratum reporting (§2.6, §4.3), and optional `score` on predicted sites and connections (§3.2, backward compatible with R2). R3 (matching) requires a separate design review before it is settled. Other **OPEN** entries name unresolved configuration or procedure choices; no default values are implied.
 
 ## 1. Raw Data Sources & Coordinate Frames
-- **Source Path:** `/storage/zhougroup/FlyEM/hemibrain/`
+- **Source Path:** `<dataset-root>/`
   - **Full-Res Meshes:** `mesh_cleaned/` (cleaned, full-resolution neuron surface meshes; OBJ, vertices in µm).
-  - **Skeletons:** lab NSK format, generated from the meshes by `neuromesh` (`skeleton_to_nsk()`): a graph (`sample`, `x`, `y`, `z`, `r`, `segment_start`, `segment_end`; 1-based ids) that may contain loops, not an SWC tree. Not yet generated for this project. Why: NSK is the format FlyBrainLab, neu3d and neuroarch already consume, it shares the meshes' µm frame, and a graph can represent anatomical loops that an SWC tree cannot; hemibrain's official SWC skeletons come from a different pipeline than the meshes we cut.
+  - **Skeletons:** NSK format, generated from the meshes by `neuromesh` (`skeleton_to_nsk()`): a graph (`sample`, `x`, `y`, `z`, `r`, `segment_start`, `segment_end`; 1-based ids) that may contain loops, not an SWC tree. Not yet generated for this project. Why: NSK is the format FlyBrainLab, neu3d and neuroarch already consume, it shares the meshes' µm frame, and a graph can represent anatomical loops that an SWC tree cannot; hemibrain's official SWC skeletons come from a different pipeline than the meshes we cut.
 - **Coordinate System & Units:** every representation (mesh vertices, NSK `(x, y, z, r)`, sampled point clouds) is in **µm**, the native unit of `mesh_cleaned/`. Inputs in other units (e.g. `synapses_all.csv`, 8 nm voxels: `µm = voxel * 0.008`) are converted inside the data loader, with an assert on the expected unit, before any geometric computation.
 
 ## 2. Synthetic Fracture Generation and Ground Truth

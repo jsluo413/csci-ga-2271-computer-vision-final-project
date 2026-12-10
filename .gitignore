@@ -20,5 +20,24 @@ runs/
 # Editors / OS
 .vscode/
 .idea/
+.claude/
+.codex/
 .DS_Store
-.claude/settings.local.json
+
+# Local experiments and environment
+out/
+.env.*
+!.env.example
+.venv*/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.pt
+*.npz
+*.npy
+*.swc
+*.h5
+*.hdf5
+*.zarr/
+*.log

@@ -1,3 +1,5 @@
+> **Archived pilot, November 2026.** This document records the original Hemibrain proposal. See the [current project](../../README.md) for the implemented experiments.
+
 # Neurite Fragment Recovery
 
 Recovering connections between fragments of one hemibrain neuron, benchmarked on synthetic fractures of intact and broken neurons.
