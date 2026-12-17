@@ -1,6 +1,6 @@
 # Experiment history
 
-The dates below refer to research runs leading up to the December 10 class presentation. This public package brings together selected implementations from those runs. Where a research revision is listed, it identifies the source version in the private development repository.
+The dates below refer to research runs and the December 10 class presentation. This public package brings together selected implementations from those runs. Where a research revision is listed, it identifies the source version in the private development repository.
 
 ## Before the presentation
 
@@ -22,6 +22,49 @@ A 6.017 µm bridge in Hemibrain neuron 849992080, gap 14, motivated the question
 The [paired outcomes](../data/README.md) reproduce the three rows of the model comparison. The site-only row uses the combined readout of the joint-scene model. The original neuron-level bootstrap intervals for the net changes were [−14, 7], [−8, 22] and [−9, 19], respectively. All include zero.
 
 A separate site-training experiment exposed an ambiguous label. Two fragments can meet at more than one location. When we assigned only one correct site to such a pair, a second valid crossing counted as an error. Excluding those pairs left 12,623 training scenes. That count belongs to the site experiment, separate from both the five-fold comparison and the 502-edge candidate sample.
+
+## Follow-up experiments
+
+**Can moving the endpoints fix a link?** We kept
+the fragment pair chosen by the nearest-node tree and let each FlyWire
+checkpoint move the two attachment sites. We evaluated the same 68 reviewed
+Hemibrain locations for each checkpoint, with a 1 µm cable tolerance per end.
+The baseline recovered 41. Nine of its 27 errors involved the wrong partner,
+which moving the sites alone could not fix.
+
+| Readout | Fold 0 | Fold 1 | Fold 2 | Fold 3 | Fold 4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| S0, combined head | 42 | 40 | 38 | 42 | 41 |
+| S3, node head | 46 | 46 | 44 | 45 | 46 |
+
+The folds identify training checkpoints. They share evaluation cases.
+For example, S3 fold 0 corrected eight baseline errors and introduced three.
+[Fixed-pair evaluation](../src/neuromend/fixed_pairs.py) checks the original
+edge in either order and summarizes the paired changes.
+
+**Do the exported links join tips?** We sampled 100
+FlyWire v783 training neurons before inspecting the crossings. The
+[SWC audit](../src/neuromend/flywire_swc_tips.py) takes a forest and one mesh
+piece assignment per node. We removed all crossing edges simultaneously,
+including the entry and exit edges of paths through unassigned nodes.
+
+Of 314 direct edges on 57 neurons, 125 joined two tips, 126 joined one tip
+and one higher-degree node, 60 joined two higher-degree nodes and three had
+an isolated end. One neuron accounted for 10 of the 60. Removing one link
+at a time would give 63 because some links share endpoints. Eight additional
+paths through unassigned nodes were counted separately. The larger training
+check found 834 of 4,714 direct edges with both degrees at least two. One of
+2,094 mesh extractions failed even on retry.
+
+Run the small examples from the repository root with the test dependencies.
+
+```bash
+python -m pytest -q tests/test_fixed_pairs.py tests/test_flywire_swc_tips.py
+```
+
+These tests use constructed inputs. The counts above come from the original
+runs. The per-case predictions and mesh assignments stay in the research
+workspace.
 
 ## Checks during packaging
 
