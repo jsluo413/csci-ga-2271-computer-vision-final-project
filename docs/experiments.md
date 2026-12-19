@@ -66,6 +66,47 @@ These tests use constructed inputs. The counts above come from the original
 runs. The per-case predictions and mesh assignments stay in the research
 workspace.
 
+**Do the SWC links agree with the edit history?**
+We revisited the same 100 neurons. Including the eight paths through
+unassigned nodes brought the comparison to 322 crossings. We checked SWC
+sample IDs against their row positions before tracing each path.
+
+The [edit audit](../src/neuromend/edit_audit.py) replays additions and
+removals in time order. Of 1,560 surviving edges, 1,425 could be mapped
+to mesh pieces. Collapsing repeated edits between the same two pieces left
+281 distinct cross-piece pairs. We kept repeated SWC crossings separate.
+For an edit missing from the SWC, we looked for an unsupported SWC edge
+whose removal would separate the two pieces joined by the edit.
+
+| Evidence for an SWC crossing | Crossings | Interpretation |
+| --- | ---: | --- |
+| Same pair in the edit history | 259 | 14 still need a site check because the endpoint offset exceeded 2 µm |
+| Candidate replacement | 12 | Three met the strict screen and nine remained possible alternatives |
+| No comparable edit | 51 | 32 had local segmentation support and 19 lacked enough evidence |
+
+The 12 alternatives came from nine neurons, including three from one
+neuron. A candidate could be localized on the skeleton in 11 cases.
+Each of those swaps preserved a connected tree even though the original
+SWC link was shorter. These are review candidates. A matching piece pair
+alone cannot establish the exact attachment sites.
+
+[Comparison code](../src/neuromend/edit_compare.py) joins crossings and
+observations on neuron and crossing number. The original run used
+`site_um=2.0`. The strict screen requires one eligible replacement and
+one supporting edit, complete mapping, and disconnected samples in a
+shared volume with more than one hop in the segmentation graph. The
+observations supply the maximum endpoint offset (`offset_um`), hop count
+(`strict_hops`), six-neighbor connectivity (`strict_cc`), shared-volume
+flag (`joint`) and unresolved mapping flag (`incomplete`).
+
+The examples below exercise the graph and evidence rules offline. The
+segmentation volumes and original edit histories stay in the research
+workspace.
+
+```bash
+python -m pytest -q tests/test_edit_audit.py tests/test_edit_compare.py
+```
+
 ## Checks during packaging
 
 - The tree solver rounded tiny weights in its dense input to zero and dropped bridges between coincident nodes. The baseline now supplies a sparse matrix directly to the tree solver. An independent block search checks total tree cost.
