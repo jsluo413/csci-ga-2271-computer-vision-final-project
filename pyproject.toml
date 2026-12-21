@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Score and reconnect fragments of a 3D neuron skeleton"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26,<3", "scipy>=1.11,<2", "pandas>=2.2,<4", "networkx>=3,<4"]
+dependencies = ["numpy>=1.26,<3", "scipy>=1.11,<2", "pandas>=2.2,<4", "PyYAML>=6,<7", "networkx>=3,<4"]
 
 [project.optional-dependencies]
 models = ["torch>=2.1,<3"]
