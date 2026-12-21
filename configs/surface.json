@@ -1,0 +1,7 @@
+{
+  "radius_um": 0.72,
+  "points_per_side": 512,
+  "repeats": 3,
+  "seed": 620121,
+  "bootstrap": 600
+}
