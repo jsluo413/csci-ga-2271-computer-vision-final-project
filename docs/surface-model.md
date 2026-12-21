@@ -23,3 +23,24 @@ reserving the nearest location on each distinct piece first. Near and far
 refer to physical distance from the query. A covered piece can still have the
 wrong attachment. Run `python -m pytest -q tests/test_sampling_coverage.py`
 for direct enumeration on small pools.
+
+## Which candidate pairs can we supervise?
+
+First propose both endpoints from the visible fragments. Keep local measurements
+in micrometres. Draw points uniformly by surface area. For cross-fragment context
+reserve one position per piece while space permits, then sample remaining positions
+uniformly. Only after freezing the proposals do we use the trajectory before the cut.
+
+- `connection_reference.Branches` follows a degree-two path without traversing
+  cycles. A reference needs one unambiguous crossing of each exposed surface.
+- `connection_pairs.label` stores separate targets for the fragment pair and
+  the particular sites. Require proximity to the assigned cut surface and a
+  maximum anchor and center error of 0.35 µm. Wrong-site negatives require
+  a separated end at least 0.72 µm away under both measurements.
+- A link that skips a verified middle piece is a negative. An unresolved
+  candidate keeps label −1. Its presence in a scene gives no negative gradient.
+  The [thresholds](../configs/connection-dataset.json) control label assignment.
+
+Run `python -m pytest -q tests/test_connection_dataset.py` for crossed surfaces,
+ambiguous paths, candidate deduplication and ordering. The first two batches
+contained 5,145 verified references, of which 5,071 had a positive proposal.

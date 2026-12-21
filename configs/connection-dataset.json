@@ -1,0 +1,8 @@
+{
+  "max_gap_um": 2.0,
+  "center_margin_um": 0.24,
+  "site_um": 0.35,
+  "negative_um": 0.72,
+  "cap_reach_um": 0.35,
+  "seed": 681221
+}
