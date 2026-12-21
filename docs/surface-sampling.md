@@ -37,3 +37,17 @@ flat planes.
 At matched development sites, the local source classifier AUC fell from
 0.827 to 0.721. On wider gaps it changed from 0.700 to 0.696. These paired
 measurements use a different sample from the earlier type-disjoint check.
+
+## Plan attempts and count usable examples separately
+
+`mix_survey.overlap` matches observations by both ends, allowing a reversed
+pair. Each neuron with observations gets one vote in `shares`. Splitting
+overlaps evenly gave a target of 60.1% local examples among accepted samples.
+Given the measured yields, `mix_recipe.quotas` assigned 53.6% of attempts
+to local cuts. This estimate depends on the two detection rules.
+
+Run `python -m pytest -q tests/test_simulator_mix.py` to reproduce the
+calculation on a hand-checkable pool. Include unsuccessful attempts in the
+fit and restrict the draw to pre-cut variables. In 3,665 fresh attempts 573
+passed screening. The within-family adjustment did not consistently improve
+agreement, so we kept the existing within-family parameters.
