@@ -1,0 +1,48 @@
+# Surface scorer reproduction
+
+Install `python -m pip install -e '.[models,test]'` from the repository root.
+The tests below use constructed arrays, require no network or GPU at run time
+and write the example checkpoint to a temporary directory.
+
+```bash
+python -m pytest -q tests/test_connection_dataset.py tests/test_reconnect_v1.py
+```
+
+The training test runs a Local optimizer update on a three-candidate event,
+then scores all three rows. The other checks cover the four modes, masks,
+endpoint order, rigid translations and rotation of the regression targets.
+
+## Using prepared events
+
+`connection_index.load_event(root, key)` reads a JSON line in
+`bodies/<body>.jsonl` and the corresponding `bodies/<body>.npy`. The numeric
+prefix of the key identifies the body. The reader test constructs both files.
+
+| Field | Shape | Meaning |
+| --- | --- | --- |
+| xyz | K × 3 × 2 × 512 × 3 | Three draws per candidate, coordinates relative to the pair midpoint, float32 µm |
+| centers | K × 2 × 3 | Surface centers translated by one shared event origin |
+| pieces | K × 2 | Fragment indices local to the event |
+| nb | 2K × 28 | Candidate-side indices, padded with −1 |
+| rank | R × 2 | Verified positive and negative candidate indices |
+
+Generate neighbors with `reconnect_graph.graph` on the visible mesh in its own
+frame, before translating centers. It uses 12 within-piece slots along the
+surface and 16 cross-piece slots within 4 µm. Combine inputs, targets and the
+neighbor table as `Event(info, x, y, nb)`. Include `body` in info and a reference
+index in `y["target"]` for each readable row. The reference controls weighting.
+Keep each body and cell type in one partition.
+
+`Packed` consumes the xyz array and subtracts the remaining side offset. Build
+separate packs for training and review. `fit_model` takes a mode, seed, settings,
+training pack, fresh output directory and pilot flag. `predict` returns one logit
+and two xyz offsets per candidate, averaged across draws. Only geometry enters
+the scorer. Unknown labels stay available for context with zero loss weight.
+
+[Settings](../configs/reconnect-v1.json) specify 24 epochs, seeds 701–703,
+AdamW, a cosine learning-rate schedule and event and edge limits. The loss
+adds binary cross-entropy, twice the endpoint distance loss and the mean
+softplus of negative minus positive logits within a reference. The run uses
+one rotation and draw per event on each update. Full-scale training needs
+the original body and type splits, mesh patches, pre-cut paths, candidate
+records and graphs. Those data and fitted weights are outside this repository.

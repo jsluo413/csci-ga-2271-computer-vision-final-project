@@ -110,3 +110,31 @@ def test_cap_support_stays_on_the_connected_surface():
     faces = np.array([[0, 1, 2]])
     result = support(vertices, faces, [faces], [dict(caps=[0])], 2.0)
     np.testing.assert_array_equal(result[0], [0.0, 0.0, 0.0, np.inf])
+
+
+def test_reader_masks_reindexes_and_hides_origin(tmp_path):
+    import json
+    from neuromend.connection_index import load_event
+
+    dest = tmp_path / "bodies"
+    dest.mkdir()
+    r = dict(
+        row(3, 5, 0, 1, 20.0, 20.1),
+        slot=0,
+        y_edge=1,
+        y_pair=1,
+        site_mask=True,
+        points_um=[[20.01, 0, 0], [20.1, 0, 0]],
+    )
+    n = dict(row(3, 8, 0, 3, 20.0, 20.3), slot=1, y_edge=0, y_pair=0, site_mask=False)
+    e = dict(key="11_test", candidates=[r, {}, n], rank=[[0, 2]])
+    (dest / "11.jsonl").write_text(json.dumps(e))
+    np.save(dest / "11.npy", np.zeros((2, 3, 2, 512, 3), np.float32))
+    x, y = load_event(tmp_path, "11_test")
+    assert not set(x) & set(y) and np.allclose(x["centers"][0, 0], 0.0)
+    assert x["pieces"].tolist() == [[0, 1], [0, 2]]
+    assert y["rank"].tolist() == [[0, 1]] and y["site_mask"].tolist() == [
+        [True, True],
+        [False, False],
+    ]
+    assert np.allclose(y["delta"][0, 0], [0.01, 0, 0])

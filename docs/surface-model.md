@@ -59,3 +59,16 @@ matched controls, including 95 in the review partition.
 
 Run `python -m pytest -q tests/test_scene_context.py` to check reversed anchors,
 the middle-piece condition and a window crossing the interior of a large face.
+
+## First scoring comparison
+
+The four modes use the same candidate list. **Displacement** reads the vector
+between surface centers and its length. **Local** adds the two centered point
+patches. **Geometry** includes neighbor positions and fragment membership.
+**Context** also reads neighboring point features. Each direction uses the
+same decoder. We average the two logits and keep each side's predicted offset.
+
+On 47 development references with verified alternatives, center distance, Local
+and Context picked the correct site 43, 41 and 40 times. A third piece changes
+the number of visible fragments in the 95 matched controls, so success on those
+controls does not isolate surface shape. See [training and input data](reconnection.md).

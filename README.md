@@ -58,7 +58,7 @@ python -m neuromend.corruption_fit --output trial-settings.yaml
 python -m neuromend.corruption_recipe trial-settings.yaml local --n 5
 ```
 
-The fit measures how closely the simulated shapes match observed shapes. Training a new joint link scorer on samples drawn from this distribution remains open.
+The fit measures how closely the simulated shapes match observed shapes. We also trained [surface scorers](docs/surface-model.md) to rank links on simulated gaps. The [CPU training example](docs/reconnection.md) runs on constructed inputs.
 
 See the [writeback example](docs/writeback.md) and [surface sampling checks](docs/surface-sampling.md).
 
