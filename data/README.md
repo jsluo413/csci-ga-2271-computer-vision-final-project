@@ -25,3 +25,19 @@ For each model, hits must equal `heal + fixed - broke`. Divide the summed net by
 ## Other files
 
 `example_gaps.csv` is a four-row artificial test input. `pilot_ids100.txt` belongs to the earlier Hemibrain proposal. Neither file contributes to the FlyWire counts.
+
+## Simulator calibration
+
+`calibration.json` contains sufficient statistics for fitting the sampling policy, with no neuron identifiers or surface coordinates. Each family has a grid of widths in micrometers and interventions. For slab removal the interventions are lateral shifts in micrometers. For a local cut they are shape categories.
+
+Each row of the response matrix corresponds to one width and intervention, with width as the outer index. The last column is the strict detection rate per attempt. The other columns contain histogram bin masses per attempt. `bins` gives the exclusive end of each histogram. Dividing the weighted masses by the weighted detection rate accounts for interventions that rarely pass observation screening.
+
+The target assigns equal weight to each observed neuron. The fit uses 73 simulated neurons. The internal review and supplemental review contain 27 and 43 other simulated neurons. The three sets have no overlapping simulated neurons and both review arms use the same held-out target distribution. All are internal to the training partition. Empty trials contribute to the attempt denominator. Grazing is an unbroken control and does not enter the local intervention mixture.
+
+```bash
+python -m neuromend.corruption_fit --output trial-settings.yaml
+python -m neuromend.corruption_recipe trial-settings.yaml local --n 5
+python -m neuromend.corruption_recipe trial-settings.yaml slab --n 5
+```
+
+Choose a new output name if the YAML already exists. The first command minimizes squared histogram differences with a quadratic penalty on the logits. It reports mean total variation distance across five histograms. Lower values mean the measured shape distributions agree more closely. The fitted weights describe settings conditional on a chosen family. They cannot infer how often each family occurs naturally.

@@ -107,7 +107,12 @@ workspace.
 python -m pytest -q tests/test_edit_audit.py tests/test_edit_compare.py
 ```
 
+**December 20.** The writeback test supplied the true fragment pairs on three training neurons. The default skeletons supported 16 of 20 single-slab pairs and 41 of 64 double-slab pairs. All 27 unwritten pairs had a missing endpoint mapping. Lowering the minimum piece size from 50 vertices to one let all 84 pairs be written back. This did not test partner selection. The [tube example](writeback.md) isolates that mechanism.
+
+**December 21.** We compared narrow cuts and wider cuts at the same locations. The eight hard cases produced three site errors, three skipped middle pieces and two acceptable links. A separate calibration experiment used 143 training neurons. The supplemental review's mean total variation distance decreased from 0.354 to 0.266 for local cuts and from 0.389 to 0.343 for slabs. Residual differences in orientation and surface roughness remain.
+
 ## Checks during packaging
 
 - The tree solver rounded tiny weights in its dense input to zero and dropped bridges between coincident nodes. The baseline now supplies a sparse matrix directly to the tree solver. An independent block search checks total tree cost.
 - A missing parent ID larger than every SWC ID caused an out-of-bounds lookup. The loader now rejects missing IDs, duplicates and cycles before traversal.
+- A replay that contained only controls produced a columnless table. A single-cut replay omitted the middle-piece field. Both cases now export summaries, and the original 207-attempt replay retained its five saved tables.
