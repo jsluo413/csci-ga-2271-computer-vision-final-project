@@ -44,3 +44,18 @@ uniformly. Only after freezing the proposals do we use the trajectory before the
 Run `python -m pytest -q tests/test_connection_dataset.py` for crossed surfaces,
 ambiguous paths, candidate deduplication and ordering. The first two batches
 contained 5,145 verified references, of which 5,071 had a positive proposal.
+
+## A rival site or a third piece?
+
+`scene_competition.alternatives` checks each end of a visible link for other
+sites on its partner and for nearby third pieces. The 670 observed scenes have
+no verified connection labels. A shorter rival alone cannot label an error.
+
+In a separate control, remove one band or two on the same branch. Keep the
+outer anchors fixed. A middle piece survives only in the second scene.
+`scene_windows.matched_rows` accepts either endpoint order and requires
+evidence for both links through the middle. The initial batch gave 499
+matched controls, including 95 in the review partition.
+
+Run `python -m pytest -q tests/test_scene_context.py` to check reversed anchors,
+the middle-piece condition and a window crossing the interior of a large face.
