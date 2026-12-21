@@ -14,3 +14,12 @@ so keep the locations separate while scoring links.
 The sampling rule and neighborhood sizes still need a coverage check.
 A tree can enforce connectivity once the links have scores. It cannot
 resolve two equally plausible sites from the same fragment pair on its own.
+
+## Which locations survive a sampling budget?
+
+Pass candidate positions sorted by distance to `sampling_coverage.coverage`.
+It computes expected coverage under sampling without replacement, optionally
+reserving the nearest location on each distinct piece first. Near and far
+refer to physical distance from the query. A covered piece can still have the
+wrong attachment. Run `python -m pytest -q tests/test_sampling_coverage.py`
+for direct enumeration on small pools.
