@@ -21,3 +21,19 @@ The type-disjoint check gave a source AUC of 0.836 for short opposed ends and
 tapered ends. Their fraction rose from 13.5% to 27.1% against 27.0% in observed
 patches, but the curvature discrepancy grew. These checks measure the appearance
 of generated examples. The original surface bank stays outside this package.
+
+## Fit terminal profiles
+
+`cap_profiles.ray_heights` measures the first hit of each ray in the local
+frame. Fit angular harmonics on each ring with `coefficients`. Keep missing
+rings unknown. Blend the two profiles together within each donor pair and
+exclude donors in the target cell type.
+
+`python -m pytest -q tests/test_cap_shape.py` checks a sloped surface, missing
+rays, a prescribed harmonic, donor exclusion and the orientation of two-sided
+cut masks. The masks are standalone geometry. The tube example still uses
+flat planes.
+
+At matched development sites, the local source classifier AUC fell from
+0.827 to 0.721. On wider gaps it changed from 0.700 to 0.696. These paired
+measurements use a different sample from the earlier type-disjoint check.
