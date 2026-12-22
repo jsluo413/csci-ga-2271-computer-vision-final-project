@@ -7,21 +7,31 @@ import pandas as pd
 import torch
 from .reconnect_data import rotations
 from .reconnect_net import Reconnector, objective
+from . import reconnect_hard as hard
 
 
 def forward(model, batch, mask=False):
     return model(batch["xyz"], batch["centers"], batch["pieces"], batch["nb"], mask_shape=mask)
 
 
-def step(model, batch, opt, cfg):
+def step(model, batch, opt, cfg, auxiliary=None, share=0.0):
     opt.zero_grad(set_to_none=True)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=batch["xyz"].is_cuda):
         score, delta = forward(model, batch)
     loss, terms = objective(score, delta, batch, cfg)
+    extra = []
+    if auxiliary is not None:
+        args, target, weights = auxiliary
+        query, _ = model(*args)
+        hard_loss = hard.query_bce(query, target, weights)
+        extra = [loss.detach()[None], hard_loss.detach()[None]]
+        loss = (1 - share) * loss + share * hard_loss
+    elif share:
+        raise ValueError("A positive auxiliary loss share requires crossed queries")
     loss.backward()
     grad = torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip"])
     opt.step()
-    return torch.cat([loss.detach()[None], terms, grad[None]])
+    return torch.cat([loss.detach()[None], terms, grad[None], *extra])
 
 
 @torch.no_grad()
@@ -40,11 +50,16 @@ def predict(model, dataset, cfg, mask=False):
     return pred
 
 
-def fit_model(mode, seed, cfg, train, path, pilot):
+def fit_model(mode, seed, cfg, train, path, pilot, blocks=None):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     tc = cfg["train"]
+    share = cfg.get("hard", {}).get("loss_share", 0.0)
     columns = ["total", "link", "site", "rank", "grad"]
+    if blocks is not None:
+        columns += ["regular_total", "hard_bce"]
+        # The auxiliary stream must not change the order or rotations of regular events.
+        hard_rng = np.random.default_rng([cfg["hard"]["stream_seed"], seed])
     model = Reconnector(mode, cfg["model"]).to(train.device)
     opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
     print(mode, seed, "parameters", sum(p.numel() for p in model.parameters()), flush=True)
@@ -54,8 +69,13 @@ def fit_model(mode, seed, cfg, train, path, pilot):
             b["labels"][b["rank"]] == torch.tensor([1, 0], device=train.device)
         ).all()
         steps = []
+        aux = (
+            hard.block_inputs(blocks, np.arange(len(blocks.table)), hard_rng, False)
+            if blocks is not None
+            else None
+        )
         for _ in range(tc["overfit_steps"]):
-            steps.append(step(model, b, opt, tc))
+            steps.append(step(model, b, opt, tc, aux, share))
         values = torch.stack(steps).cpu().numpy()
         with torch.no_grad():
             score, delta = forward(model, b)
@@ -83,11 +103,18 @@ def fit_model(mode, seed, cfg, train, path, pilot):
         start = perf_counter()
         stats = []
         batches = list(train.groups(tc, rng))
+        if blocks is not None:
+            hard_ids = hard.epoch_blocks(len(blocks.table), len(batches), hard_rng)
         for i, ids in enumerate(batches):
             repeat = rng.integers(train.xyz.shape[1], size=len(ids))
             rot = rotations(len(ids), rng) if tc["rotate"] else None
             b = train.batch(ids, repeat, rot)
-            stats.append(step(model, b, opt, tc) * len(ids))
+            aux = (
+                hard.block_inputs(blocks, hard_ids[i], hard_rng, tc["rotate"])
+                if blocks is not None
+                else None
+            )
+            stats.append(step(model, b, opt, tc, aux, share) * len(ids))
         avg = torch.stack(stats).sum(0).cpu().numpy() / len(train.items)
         if not np.isfinite(avg).all():
             raise ValueError("Nonfinite training step")
@@ -97,6 +124,7 @@ def fit_model(mode, seed, cfg, train, path, pilot):
                 lr=opt.param_groups[0]["lr"],
                 seconds=perf_counter() - start,
                 steps=len(batches),
+                hard_blocks=len(blocks.table) if blocks is not None else 0,
                 **dict(zip(columns, avg.tolist(), strict=True)),
             )
         )

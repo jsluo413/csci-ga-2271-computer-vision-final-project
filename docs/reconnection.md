@@ -65,3 +65,17 @@ isolates the influence of one visible neighbor in this controlled setting.
 Apply the [origin correction](surface-model.md#correction-to-the-pre-cut-reference-frame)
 to the old windows. Recreate the fixed control list and graph cache in a fresh
 directory. The crossed middle-shape blocks already used the stored origin.
+
+## Mix ordinary events with crossed queries
+
+`python -m pytest -q tests/test_reconnect_mixed.py` checks disjoint splits,
+shared transformations, isolated messages and both gradients in an update.
+Call `reconnect_hard.validate_partitions` on the block and event tables before
+filtering. Pass a `neighbor_probe.Blocks` object to `fit_model` for positive
+auxiliary weights. Each fit block participates once per epoch. All four
+scenes share a rotation and draw, but only the outer link contributes to
+the extra binary loss. Use the corrected supervision for ordinary events.
+
+With auxiliary loss shares of 0%, 20% and 40%, Context ordered 301, 490
+and 507 of 598 held-out queries correctly. We kept the planned [20% setting](../configs/reconnect-mixed.json).
+The larger weight did not clearly improve the separate competition cases.

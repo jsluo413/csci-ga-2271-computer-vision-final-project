@@ -1,0 +1,56 @@
+{
+  "graph": {
+    "radius_um": 4.0,
+    "same": 12,
+    "cross": 16,
+    "seed": 701221,
+    "tolerance_um": 0.0001,
+    "chunk": 16
+  },
+  "model": {
+    "width": 64,
+    "heads": 4,
+    "encoder": [
+      24,
+      48,
+      64
+    ],
+    "point_scale": 4.0,
+    "offset_scale_um": 0.35
+  },
+  "train": {
+    "seeds": [
+      701,
+      702,
+      703
+    ],
+    "epochs": 24,
+    "lr": 0.002,
+    "weight_decay": 0.001,
+    "lambda_site": 2.0,
+    "lambda_rank": 1.0,
+    "clip": 3.0,
+    "batch_events": 48,
+    "batch_edges": 1024,
+    "rotate": true,
+    "overfit_events": 16,
+    "overfit_steps": 250,
+    "modes": [
+      "local",
+      "context",
+      "geometry",
+      "displacement"
+    ],
+    "tie": 1e-06
+  },
+  "hard": {
+    "loss_share": 0.2,
+    "comparisons": [
+      0.0,
+      0.2,
+      0.4
+    ],
+    "stream_seed": 721221,
+    "bootstrap": 2000
+  }
+}
