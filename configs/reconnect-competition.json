@@ -1,0 +1,48 @@
+{
+  "base": "configs/reconnect-mixed.json",
+  "site_rank": {
+    "share": 0.4,
+    "ambiguous_um": 0.1,
+    "strata": {
+      "easy": 0.2,
+      "ambiguous": 0.3,
+      "hard": 0.5
+    }
+  },
+  "arms": {
+    "expanded": {},
+    "weighted": {
+      "mode": "mean"
+    },
+    "top1": {
+      "mode": "top1"
+    },
+    "controls": {
+      "mode": "top1",
+      "models": [
+        "local",
+        "geometry"
+      ]
+    },
+    "equal_local": {
+      "mode": "top1",
+      "models": [
+        "local"
+      ],
+      "model": {
+        "width": 100,
+        "encoder": [
+          32,
+          50,
+          66
+        ]
+      }
+    },
+    "wide_context": {
+      "mode": "top1",
+      "model": {
+        "width": 96
+      }
+    }
+  }
+}

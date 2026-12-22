@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 import numpy as np
 import torch
+from .reconnect_ranking import SiteRanking
 
 
 @dataclass
@@ -40,7 +41,8 @@ def term_weights(items):
                 continue
             if mask == "rank":
                 target = e.y["target"][raw[:, 0]]
-                assert (target >= 0).all()
+                if (target < 0).any():
+                    raise ValueError("Missing reference ID for a ranked positive")
                 _, code, n = np.unique(target, return_inverse=True, return_counts=True)
                 raw = 1 / n[code]
             vectors.append(raw / raw.sum() * len(items) / (len(counts) * counts[e.info["body"]]))
@@ -63,7 +65,7 @@ def rotations(n, rng):
 class Packed:
     """Keep point samples on device, reindex ragged neighborhoods and pairs per batch."""
 
-    def __init__(self, items, device, training):
+    def __init__(self, items, device, training, *, site_rank=None, tie=0.0):
         self.items = [e for e in items if len(e)]
         self.device = device
         self.training = training
@@ -89,6 +91,11 @@ class Packed:
         if training:
             self.rank_weight = arrays["w_rank"]
             self.rank_start = np.cumsum([0] + [len(e.y["rank"]) for e in self.items])
+            self.site_rank = (
+                SiteRanking(self.items, site_rank, tie, self.rank_weight, self.rank_start)
+                if site_rank is not None and site_rank["share"]
+                else None
+            )
 
     def groups(self, cfg, rng=None):
         order = np.arange(len(self.items))
@@ -134,6 +141,8 @@ class Packed:
                     [self.rank_weight[self.rank_start[i] : self.rank_start[i + 1]] for i in ids]
                 )
             )
+            if self.site_rank is not None:
+                b["site_rank"] = self.site_rank.batch(ids, start, self.device)
         if matrix is not None:
             rotation = tensor(matrix[part])
             for name in ("xyz", "centers", "delta"):

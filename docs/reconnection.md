@@ -29,8 +29,8 @@ prefix of the key identifies the body. The reader test constructs both files.
 Generate neighbors with `reconnect_graph.graph` on the visible mesh in its own
 frame, before translating centers. It uses 12 within-piece slots along the
 surface and 16 cross-piece slots within 4 µm. Combine inputs, targets and the
-neighbor table as `Event(info, x, y, nb)`. Include `body` in info and a reference
-index in `y["target"]` for each readable row. The reference controls weighting.
+neighbor table as `Event(info, x, y, nb)`. Include `body` in info. The event reader now carries the original reference
+index into `y["target"]` for each readable row. The reference controls weighting.
 Keep each body and cell type in one partition.
 
 `Packed` consumes the xyz array and subtracts the remaining side offset. Build
@@ -138,3 +138,25 @@ Run `python -m pytest -q tests/test_competition_expansion.py tests/test_reconnec
 to check quota failures, repeatability, leakage and cache reuse using small
 inventories. With the expanded data, nearer wrong sites occurred at 71 distinct
 fit cuts across 54 neurons. Repeated widths at one cut count once.
+
+## Compare two ranking losses
+
+Run `python -m pytest -q tests/test_reconnect_competition_training.py` to
+check weights, gradients, event reordering and warm-start enrollment.
+Start with the mixed settings. Set `train.site_rank` to the site-rank
+settings and the selected arm's `mode` (`mean` or `top1`). Pass the same
+dictionary and `train.tie` to `Packed` using the `site_rank` and `tie`
+keywords. Omit this dictionary for the original loss. Add one label
+`kind` per row, such as `wrong_site`, plus the event's `key`, `arm`,
+`body` and `proposal` in the metadata. The [ranking notes](surface-model.md)
+explain the weights. The optimizer and event order are shared across arms.
+
+The reader collects `target` and `label` from candidates with a valid slot,
+using the same filtering as the point arrays. Run the example below to
+write a tiny two-site dataset, reload it and check one gradient update
+and prediction. Pass the full configuration to `fit_model` and only the
+`train` section to `predict`.
+
+```bash
+python -m pytest -q tests/test_reconnect_competition_training.py -k file_to_ranked
+```

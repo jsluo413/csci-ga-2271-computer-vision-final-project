@@ -87,3 +87,19 @@ and unknown, with no direct positive-to-negative or reverse flips. The corrected
 batches have 4,940 covered references out of 5,018. The fixed control set
 changed from 499 to 476 pairs and the review subset from 95 to 90.
 The first scorer comparison above used the original labels.
+
+## What should rank first within a fragment pair?
+
+Compare verified right and wrong sites that share a reference. Compute the
+gap of the nearest negative minus that of the nearest positive. A nearer
+negative is hard. Of the other references, those within 0.1 µm are ambiguous.
+Assign mass 0.5 to hard, 0.3 to ambiguous and 0.2 to easy, normalizing over
+represented groups. Within each group average over neurons, cuts and variants.
+
+The mean loss averages softplus of negative minus positive logits over
+certified pairs. The top loss first takes the maximum score of each class.
+The new term receives 40% of the ranking weight. Ordinary ranking retains
+the rest, including bypass errors. Unknown proposals stay in the scene.
+The [arm settings](../configs/reconnect-competition.json) keep the controls
+separate. With the top objective the ranking gradient reached the query
+and key projections in all 259 replayed batches.

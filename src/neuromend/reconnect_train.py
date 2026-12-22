@@ -8,6 +8,9 @@ import torch
 from .reconnect_data import rotations
 from .reconnect_net import Reconnector, objective
 from . import reconnect_hard as hard
+from .reconnect_sources import inventory
+import hashlib
+import json
 
 
 def forward(model, batch, mask=False):
@@ -61,6 +64,8 @@ def fit_model(mode, seed, cfg, train, path, pilot, blocks=None):
         # The auxiliary stream must not change the order or rotations of regular events.
         hard_rng = np.random.default_rng([cfg["hard"]["stream_seed"], seed])
     model = Reconnector(mode, cfg["model"]).to(train.device)
+    if tc.get("initialize_from"):
+        initialize(model, mode, seed, cfg, path)
     opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
     print(mode, seed, "parameters", sum(p.numel() for p in model.parameters()), flush=True)
     if pilot:
@@ -135,3 +140,55 @@ def fit_model(mode, seed, cfg, train, path, pilot, blocks=None):
         dict(mode=mode, seed=seed, config=cfg, state_dict=model.state_dict()), path / "model.pt"
     )
     return model
+
+
+def validate_checkpoint(ck, mode, seed, cfg):
+    """Require the same model and graph and retain every source used by the checkpoint."""
+    saved = ck["config"]
+    if ck["mode"] != mode or ck["seed"] != seed:
+        raise ValueError("Checkpoint mode or seed mismatch")
+    if saved == cfg:
+        return
+    if (
+        ("expansion" not in cfg and not cfg.get("train", {}).get("initialize_from"))
+        or ("expansion" in saved and saved["expansion"] != cfg.get("expansion"))
+        or any(saved[k] != cfg[k] for k in ("main", "extra", "fixed", "graph", "model"))
+        or saved.get("hard", {}).get("root") != cfg.get("hard", {}).get("root")
+    ):
+        raise ValueError("Incompatible checkpoint, graph or review data")
+
+
+def initialize(model, mode, seed, cfg, path):
+    """Load only model weights. Audit the source fit manifests before a fresh AdamW run."""
+    run = Path(cfg["train"]["initialize_from"])
+    weights = run / f"{mode}_{seed}" / "model.pt"
+    ck = torch.load(weights, map_location="cpu", weights_only=True)
+    validate_checkpoint(ck, mode, seed, cfg)
+    if ck["config"] != json.loads((run / "config.json").read_text()):
+        raise ValueError("Checkpoint does not belong to its source run")
+    allowed = inventory(cfg)
+    files = [weights, run / "config.json", run / "fit.csv"]
+
+    def check_fit(name, table, columns):
+        seen = pd.read_csv(run / name, dtype=str)
+        fit = table[table.part.eq("fit")]
+        if (
+            seen.empty
+            or ("part" in seen and not seen.part.eq("fit").all())
+            or not pd.MultiIndex.from_frame(seen[columns])
+            .isin(pd.MultiIndex.from_frame(fit[columns]))
+            .all()
+        ):
+            raise ValueError(f"Initialization source {name} includes unknown or held-out data")
+
+    check_fit("fit.csv", allowed, ["key", "body", "group"])
+    if ck["config"].get("hard", {}).get("loss_share", 0):
+        blocks = pd.read_csv(Path(cfg["hard"]["root"]) / "blocks.csv", dtype=str)
+        check_fit("hard_fit.csv", blocks, ["body", "group", "first", "second"])
+        files.append(run / "hard_fit.csv")
+    model.load_state_dict(ck["state_dict"])
+    hashes = {str(f): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    (path / "initialization.json").write_text(
+        json.dumps(dict(weights=str(weights), sha256=hashes, mode=mode, seed=seed), indent=2)
+    )
+    print("Initialized from", weights, hashes[str(weights)], flush=True)

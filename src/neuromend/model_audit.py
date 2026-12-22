@@ -30,7 +30,9 @@ def component_gradients(model, batch, aux, tc, share):
     terms = []
     for key in keys:
         isolated = {**batch, **zeros, key: batch[key]}
-        loss, _ = objective(score, offset, isolated, tc)
+        # balanced ranking has its own weight tensor. Disable both rank terms together.
+        config = tc if key == "w_rank" else dict(tc, lambda_rank=0.0)
+        loss, _ = objective(score, offset, isolated, config)
         terms.append((1 - share) * loss)
     terms.append(share * extra)
     params = tuple(model.parameters())

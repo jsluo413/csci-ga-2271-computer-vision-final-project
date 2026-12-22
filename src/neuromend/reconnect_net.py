@@ -4,6 +4,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .reconnect_ranking import rank_terms
+
 
 class SurfaceEncoder(nn.Module):
     """PointNet mean/max features of one centered patch, preserving physical scale."""
@@ -102,9 +104,10 @@ def objective(score, delta, batch, cfg):
     target, site = batch["labels"], batch["delta"]
     link = F.binary_cross_entropy_with_logits(score, target.clamp_min(0), reduction="none")
     location = (delta - site).norm(dim=-1)
-    rank = batch["rank"]
-    pairs = F.softplus(score[rank[:, 1]] - score[rank[:, 0]])
-    ranking = (pairs * batch["w_rank"]).sum()
+    ranking, balanced = rank_terms(score, batch, cfg)
+    share = cfg.get("site_rank", {}).get("share", 0.0)
+    if share:
+        ranking = (1 - share) * ranking + share * balanced
     losses = (
         torch.stack([(link * batch["w_edge"]).sum(), (location * batch["w_site"]).sum(), ranking])
         / batch["events"]

@@ -43,6 +43,8 @@ def event_arrays(event, pc):
             targets[j] = np.asarray(r["points_um"]) - centers[j]
     labels = dict(
         y_edge=y,
+        target=np.asarray([r.get("target", -1) for r in valid], dtype=int),
+        kind=np.asarray([r.get("label", "unknown") for r in valid], dtype=str),
         edge_mask=y >= 0,
         y_pair=partner,
         pair_mask=partner >= 0,
