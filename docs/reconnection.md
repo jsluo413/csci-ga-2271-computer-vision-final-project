@@ -79,3 +79,11 @@ the extra binary loss. Use the corrected supervision for ordinary events.
 With auxiliary loss shares of 0%, 20% and 40%, Context ordered 301, 490
 and 507 of 598 held-out queries correctly. We kept the planned [20% setting](../configs/reconnect-mixed.json).
 The larger weight did not clearly improve the separate competition cases.
+
+## Transfer to two supplied alternatives
+
+With the weights frozen, `python -m neuromend.transfer_score` reads the
+[recorded decisions](../data/alternatives.csv). Out of the 31 single-choice
+questions, center distance gets 28 right, Local 29 and Context 30.
+There are only three opportunities to improve over center distance here.
+The two alternatives are supplied. Automatic search may miss both.

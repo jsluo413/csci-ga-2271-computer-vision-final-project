@@ -41,3 +41,14 @@ python -m neuromend.corruption_recipe trial-settings.yaml slab --n 5
 ```
 
 Choose a new output name if the YAML already exists. The first command minimizes squared histogram differences with a quadratic penalty on the logits. It reports mean total variation distance across five histograms. Lower values mean the measured shape distributions agree more closely. The fitted weights describe settings conditional on a chosen family. They cannot infer how often each family occurs naturally.
+
+## Two supplied options
+
+[alternatives.csv](alternatives.csv) gives the two-option predictions on 60
+historical questions. Each row uses a table-local neuron number. X and Y
+are the two original options in their displayed order. We ran the frozen
+scorers before joining reviewer choices. Distance compares surface centers.
+Use `python -m neuromend.transfer_score` to count decisions and ties. Only
+31 rows have one acceptable answer. Another 17 accept either choice and 12
+are uncertain. The separate set of 202 unanswered questions contributes
+no labels or predictions to this file.
