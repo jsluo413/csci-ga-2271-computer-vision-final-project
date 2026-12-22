@@ -67,3 +67,18 @@ class Branches:
         if len(hits) != 1:
             raise Uncertain("no_unique_intersection")
         return hits[0]
+
+
+def patch_origin(graph, site, tolerance):
+    """Invert the translation used by the surface window export when saving a patch.
+
+    The NSK interpolation locates the chosen section along the branch. The
+    stored mesh is centered on that section's transverse centroid instead.
+    """
+    a, b = graph.xyz[graph.edges[site.edge]]
+    origin = np.array([site.x, site.y, site.z])
+    offset = norm(origin - ((1 - site.frac) * a + site.frac * b))
+    # The local radius is measured here. 'diameter' uses two other sections.
+    if abs(norm(a - b) - site.length) > tolerance or offset > site.radius:
+        raise ValueError(f"Surface frame mismatch on edge {site.edge}")
+    return origin, offset

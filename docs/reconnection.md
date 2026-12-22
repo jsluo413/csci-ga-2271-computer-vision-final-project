@@ -59,3 +59,9 @@ The original Context scorer ordered 298 of 598 queries correctly. A dedicated
 fit on these blocks reached 547 with three seeds averaged, but seed 702 alone
 reached 299. Removing neighbor shape tied all 598 comparisons. The test
 isolates the influence of one visible neighbor in this controlled setting.
+
+## Rebuild references before further training
+
+Apply the [origin correction](surface-model.md#correction-to-the-pre-cut-reference-frame)
+to the old windows. Recreate the fixed control list and graph cache in a fresh
+directory. The crossed middle-shape blocks already used the stored origin.

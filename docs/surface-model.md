@@ -72,3 +72,18 @@ On 47 development references with verified alternatives, center distance, Local
 and Context picked the correct site 43, 41 and 40 times. A third piece changes
 the number of visible fragments in the 95 matched controls, so success on those
 controls does not isolate surface shape. See [training and input data](reconnection.md).
+
+## Correction to the pre-cut reference frame
+
+The mesh window was centered on the transverse section centroid. The initial
+reference calculation subtracted an interpolated point on the skeleton instead.
+Use `connection_reference.patch_origin` to recover the stored window origin
+before calling `Branches.crossing`. The regression test offsets the center
+by 0.08 µm and checks both the intersection and the rejection of a bad frame.
+
+We rebuilt the reference table separately. The point samples and candidate
+order stayed fixed. Across 966 events, 4,253 candidates changed between known
+and unknown, with no direct positive-to-negative or reverse flips. The corrected
+batches have 4,940 covered references out of 5,018. The fixed control set
+changed from 499 to 476 pairs and the review subset from 95 to 90.
+The first scorer comparison above used the original labels.

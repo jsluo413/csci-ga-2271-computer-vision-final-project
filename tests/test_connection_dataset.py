@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from neuromend.connection_pairs import distinct_sites, label, ranking, support
-from neuromend.connection_reference import Branches, Uncertain
+from neuromend.connection_reference import Branches, Uncertain, patch_origin
 from neuromend.nsk import NskGraph
 
 CFG = dict(site_um=0.35, negative_um=0.72, cap_reach_um=0.35)
@@ -138,3 +138,21 @@ def test_reader_masks_reindexes_and_hides_origin(tmp_path):
         [False, False],
     ]
     assert np.allclose(y["delta"][0, 0], [0.01, 0, 0])
+
+
+def test_reference_uses_stored_patch_origin_not_the_nsk_interpolation():
+    from types import SimpleNamespace
+
+    n = NskGraph(np.array([[0.0, 0.0, -1.0], [0.0, 0.0, 1.0]]), np.ones(2), np.array([[0, 1]]))
+    s = SimpleNamespace(
+        edge=0, frac=0.5, length=2.0, x=0.08, y=0.0, z=0.0, radius=0.1, diameter=0.06
+    )
+    p, drift = patch_origin(n, s, 1.0e-5)
+    np.testing.assert_array_equal(p, [0.08, 0.0, 0.0])
+    assert drift == 0.08
+    tri = np.array([[[-0.2, -0.2, 0], [0.2, -0.2, 0], [0, 0.2, 0]]])
+    _, hit = Branches(n).crossing(tri, p, 1.0e-8)
+    np.testing.assert_allclose(hit, [-0.08, 0.0, 0.0])
+    s.x = 0.2
+    with pytest.raises(ValueError, match="frame mismatch"):
+        patch_origin(n, s, 1.0e-5)
