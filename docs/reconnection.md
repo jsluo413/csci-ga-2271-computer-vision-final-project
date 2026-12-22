@@ -186,3 +186,19 @@ to exercise exclusions, unknown winners and node projection. The training
 examples require PyTorch. Recounting saved decisions requires only the base
 installation. Candidate ranking uses verified alternatives. The tree still
 lets an unverified proposal win.
+
+## Hemibrain site checks
+
+`python -m neuromend.hemibrain68` compares paired hits from fixed predictions.
+The scorer only assigns a link to an option if both nodes are within
+tolerance along their respective visible fragments. When both options
+qualify, choose the one with the smaller maximum cable error. An exact
+tie goes to the reference. Finding both options via different links does
+not earn a hit. The tests use a folded branch to separate cable and
+straight-line distance.
+
+At 1 µm skeleton distance recovered 41/68 locations. The stratified mean
+Context model recovered 62, with 41/41 on V2 and 21/27 on mined1. The wider
+Local model with a top objective also reached 62. These two models differ in
+more than the use of neighbor features. We scored selected locations on
+automatically generated trees. Most added edges have no human label.

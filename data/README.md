@@ -74,3 +74,17 @@ The synthetic set started with 546 attempts. We retained 162 with verifiable
 paths, including 16 without a positive candidate. Another 355 lacked a
 verifiable reference and 29 failed. The ranking subset needs both positive
 and wrong-site alternatives and has 146 comparisons.
+
+## Hemibrain development questions
+
+[hemibrain.csv](hemibrain.csv) contains 68 single-choice locations on 59
+neurons, each counted once at 1 µm and once at 0.5 µm. The 41 V2 questions
+and 27 mined1 questions were reviewed separately. Mining deliberately
+enriched cases where distance might fail. We now reuse both sets for
+development. Earlier notes about freezing the questions refer to how we
+handled the earlier runs.
+
+For each method a one means that only the accepted option was recovered.
+The two tolerances apply to the same trees. The anonymized body index
+is stable across tolerances within this file. Original surface and node IDs
+are omitted. Use `python -m neuromend.hemibrain68` to recount by source.
