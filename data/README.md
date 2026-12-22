@@ -88,3 +88,31 @@ For each method a one means that only the accepted option was recovered.
 The two tolerances apply to the same trees. The anonymized body index
 is stable across tolerances within this file. Original surface and node IDs
 are omitted. Use `python -m neuromend.hemibrain68` to recount by source.
+
+## Matched ablations
+
+[paired.csv](paired.csv) is a wide table of binary outcomes from the frozen
+experiments. Compare methods **within the same row**. Each dataset has a block
+for each of three training seeds and a separate ensemble block. The reference
+rules repeat in those blocks for pairing. The ensemble averages raw logits and
+offsets across draws and seeds before tree selection. Do not average the
+per-seed hit columns or pool the rows across seed blocks.
+
+| Dataset | Rows per block | Score and resampling group |
+| --- | ---: | --- |
+| hb1.0 | 68 | Hemibrain at 1 µm, grouped by neuron |
+| hb0.5 | 68 | The same trees at 0.5 µm, grouped by neuron |
+| t030 | 48 | Historical review at 0.5 µm, grouped by neuron |
+| rank | 146 | Best verified positive beats the best certified wrong site, grouped by type |
+| writeback | 162 | Synthetic attachments at 0.5 µm, grouped by type |
+
+Body and group are local integer codes within a dataset. Subset records
+the question source, historical dataset or width. No skeleton MST value
+exists for within-pair ranking. The empty field is intentional.
+
+`distance` uses the surface centers and `nsk_distance` uses all skeleton nodes.
+`baseline` is the earlier mixed Context run. `dtop`, `local`, `equal_local`,
+`geometry` and `top1` use the stratified top objective. `dmean` and `weighted`
+are the displacement and Context models with the mean objective. The
+[recount](../src/neuromend/displacement.py) prints their names and denominators.
+Full training requires separate input arrays.

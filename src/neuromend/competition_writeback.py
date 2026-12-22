@@ -29,6 +29,9 @@ def ensemble(root):
             values[tag] = np.mean([raw[f"{tag}_{s}"].astype(float) for s in cfg["seeds"]], axis=0)
             if values[tag].shape != (table["size"].sum(), 7) or not np.isfinite(values[tag]).all():
                 raise ValueError("Invalid scale predictions")
+            if cfg.get("write_seeds"):
+                for seed in cfg["seeds"]:
+                    values[f"{tag}_{seed}"] = raw[f"{tag}_{seed}"].astype(float)
     return cfg, table, values
 
 

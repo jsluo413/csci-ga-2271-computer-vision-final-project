@@ -123,3 +123,22 @@ After the shape trials, we compared candidate pairs and built controls that
 hold the outer endpoints fixed. The [scoring notes](surface-model.md) retain
 the initial result and the subsequent coordinate correction. The mixed
 training run used the corrected labels and a separate set of crossed queries.
+
+## From reviewed alternatives to automatic trees
+
+With a pair of options already selected, Context recovered 30 of 31 single
+choices. Automatic reconstruction had to find the sites and the partner.
+On the historical set, the first mixed Context model recovered 43 of 48
+reviewed attachments, compared with 45 for skeleton distance.
+
+Only 13 training cuts initially had a closer wrong site on the right fragment
+pair. Expanding these to 71 improved recovery on simulated cuts but gave
+mixed results on historical questions. The [writeback checks](reconnection.md#fixed-widths-and-projected-links)
+keep both sets separate.
+
+We reused 68 Hemibrain single-choice questions for development. Under one
+ranking objective the displacement and Local models recovered 43 and 61.
+The gain came from 19 corrections and one introduced error. Allowing Context
+to read neighboring surface features corrected one Geometry error and lost
+another. On the 48 historical questions Context still trailed skeleton
+distance by one. The models have only been scored at reviewed locations.

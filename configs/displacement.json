@@ -1,0 +1,25 @@
+{
+  "experiment": "configs/reconnect-competition.json",
+  "arms": {
+    "dtop": {
+      "mode": "top1",
+      "models": [
+        "displacement"
+      ]
+    },
+    "dmean": {
+      "mode": "mean",
+      "models": [
+        "displacement"
+      ]
+    }
+  },
+  "controls": [
+    "top1",
+    "local",
+    "geometry",
+    "weighted",
+    "equal_local"
+  ],
+  "write_seeds": true
+}

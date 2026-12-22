@@ -6,9 +6,23 @@ When a neurite breaks into fragments, the closest two points may lie on the side
 
 We compare distance-based reconnection with learned scores for candidate bridges. Across 3,244 reference edges in five cell-type-disjoint folds on FlyWire, the best model fixed 33 of the baseline's mistakes and introduced 26 new ones (+7 net; neuron-level bootstrap intervals for all three models include zero). That small gain did not establish a reliable advantage over the nearest-node minimum spanning tree. The follow-up experiments on this branch test how missing skeleton nodes, cut geometry, and competing attachment sites affect the result.
 
+## Reconnecting visible surfaces
+
+We trained on simulated FlyWire gaps and evaluated automatic trees at 68
+reviewed locations on 59 Hemibrain neurons. Both attachment sites had to
+fall within 1 µm of their references along the visible branches. Under the
+stratified top objective the displacement network recovered 43 sites. Adding the local surface patches
+raised that count to 61, with 19 corrections and one new error. Adding neighbor
+shape to a model with neighbor positions led to one correction and one loss.
+
+The Hemibrain development set includes cases selected for likely distance errors.
+On 48 separate historical questions with a 0.5 µm tolerance, skeleton distance
+recovered 45 sites and the Context model with the top objective recovered 44. These counts describe selected
+attachments. Many other links on the reconstructed trees have no human label.
+
 ## Run the examples
 
-Use Python 3.10 or newer. The commands below run from the repository root. The first three examples need neither the original neuron data nor a GPU.
+Use Python 3.10 or newer. Run these commands from the repository root. After installation the examples run offline on CPU using the included decision tables.
 
 ```bash
 python -m venv .venv
@@ -17,12 +31,29 @@ python -m pip install -e '.[test]'
 python -m neuromend.demo
 python -m neuromend.report
 python -m neuromend.synthetic_corruption
+python -m neuromend.displacement
 python -m pytest -q
 ```
 
 - `demo` compares two bridges on a six-node skeleton. The closest link is 1.0198 µm long. The direction penalty favors the 1.4 µm continuation. To use an SWC file in nanometers, run `python -m neuromend.demo neuron.swc --voxel-um 0.001`.
-- `report` recomputes the table below and the candidate coverage experiment from [saved outcomes](data/README.md). It also checks that no cell-type group spans multiple folds.
+- `report` recomputes the December 10 table and candidate coverage experiment from [saved outcomes](data/README.md). It also checks that no cell-type group spans multiple folds.
 - `synthetic_corruption` removes one or two slabs from a tube. In the double cut, the middle fragment has 42 vertices. At a 50-vertex threshold the skeleton omits that piece, so even a known pairing cannot be written back.
+- `displacement` recomputes hit counts, corrections, losses and grouped intervals for [the matched ablations](data/README.md#matched-ablations). Use `--seed 701` for a single training seed.
+
+### Reproduce the intermediate comparisons
+
+| Run from the project root | Expected result |
+| --- | --- |
+| `python -m neuromend.transfer_score` | 28, 29 and 30 correct out of 31 supplied single choices |
+| `python -m neuromend.whole_score` | Mixed Context selects 47 accepted fragment pairs and 43 sites out of 48 |
+| `python -m neuromend.competition_writeback` | Adding competing sites raises simulated hits from 121 to 134 of 162, while historical hits fall from 43 to 42 |
+| `python -m neuromend.hemibrain68` | At 1 µm the skeleton MST gets 41 and mean Context gets 62 of 68 |
+
+The 62/68 result uses the mean objective. Use the top objective for the matched 43 versus 61 comparison above.
+
+The [surface scorer guide](docs/reconnection.md) covers inputs, training tests,
+label corrections, tree assembly and the distinction between ranking and
+writeback. The [data guide](data/README.md) lists each evaluation denominator.
 
 ### Model tests (PyTorch)
 
@@ -75,6 +106,7 @@ The [reproduction guide](docs/reconnection.md) describes the inputs, corrected r
 | How does the baseline choose a tree? | [Skeletons](src/neuromend/skeleton_fragments.py), [direction costs](src/neuromend/tip_mst.py), [fracture & metrics](src/neuromend/fracture.py) | [Scoring rules](docs/scoring.md) |
 | Can a graph model break a distance tie? | [Graph scorer](src/neuromend/raw_skeleton_pairs.py), [pilot](src/neuromend/raw_skeleton_pilot.py) | [Pilot and input arrays](docs/raw-skeleton.md) |
 | How are sites and partners scored? | [S1 and S1r](src/neuromend/ladder_model.py), [joint scene](src/neuromend/site_model.py), [tree decoder](src/neuromend/ladder_eval.py), [candidate coverage](src/neuromend/candidates.py) | [Training and decoding](docs/model-training.md) |
+| What do the surface patches add? | [Scorer](src/neuromend/reconnect_net.py), [tree projection](src/neuromend/competition_writeback.py), [paired evaluation](src/neuromend/displacement.py) | [Training and evaluation](docs/reconnection.md) |
 | Can an oracle recover a missing piece? | [Mesh cuts](src/neuromend/synthetic_corruption.py), [writeback](src/neuromend/oracle_writeback.py), [replay eval](src/neuromend/corruption_heal_eval.py) | [Controlled examples](docs/writeback.md) |
 | Which results can be verified offline? | [Fold report](src/neuromend/report.py), [calibration](src/neuromend/corruption_fit.py) | [Data definitions](data/README.md) and [experiment history](docs/experiments.md) |
 | What was the earlier Hemibrain proposal? | [100 pilot IDs](data/pilot_ids100.txt) | [Archived Hemibrain pilot](docs/pilot/PLAN.md) |

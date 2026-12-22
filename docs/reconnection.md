@@ -202,3 +202,26 @@ Context model recovered 62, with 41/41 on V2 and 21/27 on mined1. The wider
 Local model with a top objective also reached 62. These two models differ in
 more than the use of neighbor features. We scored selected locations on
 automatically generated trees. Most added edges have no human label.
+
+## Match the ranking objective when removing surface inputs
+
+Use `python -m neuromend.displacement` for the ensemble or add `--seed 701`,
+`--seed 702` or `--seed 703`. This reads the [paired decisions](../data/README.md#matched-ablations)
+and [training settings](../configs/displacement.json) from the repository root.
+It prints site counts and paired changes. The 95% intervals resample whole
+neurons or cell-type groups 2,000 times with seed 721221. They describe the
+observed cohort and do not estimate training variability.
+
+`matched_config("dtop")` and `matched_config("dmean")` reuse the mixed training
+settings, expanded candidates and corresponding ranking loss. For the
+displacement mode the decoder gets two zero feature vectors, the relative
+xyz displacement and its length. Neither point coordinates nor neighbor
+features enter the score. Candidate generation and projection still use
+visible geometry. The standard Local model adds both inputs and parameters.
+
+The original model runs used PyTorch 2.9.1 on an L40. The portable checks
+use CPU. `python -m pytest -q tests/test_displacement.py tests/test_paired_outcomes.py`
+checks the input boundary, endpoint symmetry, individual seeds, prediction
+file checksums and paired counts. Full retraining also requires the
+unpublished training arrays, graph caches, enrollment files and the
+original cut and skeleton-generation tools.
