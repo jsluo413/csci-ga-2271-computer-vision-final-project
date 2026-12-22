@@ -46,3 +46,16 @@ softplus of negative minus positive logits within a reference. The run uses
 one rotation and draw per event on each update. Full-scale training needs
 the original body and type splits, mesh patches, pre-cut paths, candidate
 records and graphs. Those data and fitted weights are outside this repository.
+
+## Hold the middle position fixed
+
+Run `python -m pytest -q tests/test_neighbor_shape.py`. Choose two well-separated
+sites on the same source piece. Cross the two outer queries with the two
+middle shapes to obtain four scenes. Both columns have identical fragment
+counts, centers and neighbor indices for a given query. Compare each row's
+outer link across columns with `neighbor_eval.margins`.
+
+The original Context scorer ordered 298 of 598 queries correctly. A dedicated
+fit on these blocks reached 547 with three seeds averaged, but seed 702 alone
+reached 299. Removing neighbor shape tied all 598 comparisons. The test
+isolates the influence of one visible neighbor in this controlled setting.
