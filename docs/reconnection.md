@@ -87,3 +87,28 @@ With the weights frozen, `python -m neuromend.transfer_score` reads the
 questions, center distance gets 28 right, Local 29 and Context 30.
 There are only three opportunities to improve over center distance here.
 The two alternatives are supplied. Automatic search may miss both.
+
+## From candidate scores to skeleton nodes
+
+Run `python -m pytest -q tests/test_whole_neuron.py` for disconnected graphs
+with competing sites, geometric completion and original node IDs.
+
+1. `whole_inputs.RawNskForest` accepts xyz in µm, radii, edges indexed by
+   array row and unique node IDs. Components are numbered by decreasing size.
+2. Use each fragment pair with its negative link logit. Build connected groups
+   of eligible pairs, then use `bridge_vertices` to link remaining groups.
+   Keep the resulting geometric bridges separate from learned proposals.
+3. `whole_decode.select` chooses proposal rows and verifies the completed tree.
+   Add each offset to its corresponding center. `Snap` projects those points
+   onto nodes within the chosen fragments. Preserve the original internal edges.
+4. Lock the predictions before consulting the references. The original run
+   needed the skeletonizer's vertex assignments. A nearest-vertex reconstruction
+   assigned some vertices to the wrong piece. The array tests start with
+   established fragment membership.
+
+`python -m neuromend.whole_score` recounts reviewed sites. Across 34 reconstructed
+neurons, 621 links were added. Only 48 locations on 28 neurons have usable
+judgments. Context found the accepted pair 47 times and both sites 43 times.
+Skeleton distance found 45 sites. Context fixed two errors and introduced
+four. The original distance rule helped select these historical questions.
+The saved results cannot estimate the accuracy of all added edges.

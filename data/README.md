@@ -52,3 +52,11 @@ Use `python -m neuromend.transfer_score` to count decisions and ties. Only
 31 rows have one acceptable answer. Another 17 accept either choice and 12
 are uncertain. The separate set of 202 unanswered questions contributes
 no labels or predictions to this file.
+
+## Historical sites after tree assembly
+
+[historical.csv](historical.csv) contains one binary decision per method and
+reviewed site. The body numbers are local to this table. `nsk_distance` is
+the all-node skeleton MST. `distance` uses visible surface centers. The model
+columns require both the accepted fragment pair and the two sites within
+0.5 µm along their respective branches. `context_partner` checks only the pair.
