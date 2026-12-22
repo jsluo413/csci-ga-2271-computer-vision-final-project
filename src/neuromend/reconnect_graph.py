@@ -1,4 +1,7 @@
+import json
+from pathlib import Path
 import numpy as np
+from .connection_challenge import read_csv
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
@@ -52,3 +55,29 @@ def graph(x, faces, vertices, anchors, centers, pieces, opt, rng):
                 pool = np.r_[pool[keep], rng.choice(rest, cross - len(keep), replace=False)]
             result[i, same : same + len(pool)] = pool
     return result
+
+
+def reuse_base(path, out, cfg, pilot):
+    """Share the immutable original graphs while keeping all new files in a fresh directory."""
+    old = json.loads((path / "config.json").read_text())
+    if (
+        "expansion" in old
+        or any(old[k] != cfg[k] for k in ("main", "extra", "fixed", "graph"))
+        or pilot
+        and old["pilot"] != cfg["pilot"]
+    ):
+        raise ValueError("Cannot reuse graphs with different source data or graph settings")
+    times = read_csv(path / "times.csv")
+    for name in ("main", "extra"):
+        tab = read_csv(Path(cfg[name]) / "events.csv")
+        expected = set(tab.body)
+        if pilot:
+            expected.intersection_update(cfg["pilot"])
+        if expected != set(times.loc[times.dataset == name, "body"]):
+            raise ValueError("Incomplete or wrong split in the reusable graph cache")
+        for body in expected:
+            src = path / f"{name}_{body}.npz"
+            (out / src.name).symlink_to(src.resolve(strict=True))
+    for src in path.glob("fixed_*.npz"):
+        (out / src.name).symlink_to(src.resolve(strict=True))
+    return read_csv(path / "events.csv"), times.assign(reused=True)

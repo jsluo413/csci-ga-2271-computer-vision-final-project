@@ -1,0 +1,9 @@
+seed: 761221
+vertices: [20000, 100000]
+nodes: [300, 2000]
+max_survey_candidates: 250
+quota: {fit: 112, review: 30}
+per_kind: 2
+screen:
+  arc_um: [0.8, 1.85]
+  partner: false

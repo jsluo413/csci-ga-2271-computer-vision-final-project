@@ -1,0 +1,6 @@
+seed: 681222
+vertices: [30000, 100000]
+nodes: [500, 2000]
+max_survey_candidates: 250
+per_part: 12
+per_kind: 1

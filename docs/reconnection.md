@@ -123,3 +123,18 @@ query and key gradients are zero. The ordinary events have other neighborhoods.
 A replay of 226 batches at the final weights gave a median ranking gradient
 norm of 0.0011. Of 2,783 fit references with competing sites on the right
 pair, only 20 had a nearer wrong site. These came from just 13 distinct cuts.
+
+## More independent sites on the same pair
+
+`connection_challenge.choose` joins per-neuron counts to the original partition,
+excludes prior neurons and visits new types before repeating abundant ones.
+The [expansion settings](../configs/competition-expansion.yaml) request 112 fit
+and 30 review neurons. Choose the pool before inspecting cut outcomes. Use
+`reconnect_sources.inventory` to check the split before filtering unlabeled
+cases. The two audit tables live under `base/` and `more/` in the input root
+and contain body, skeleton node count (`nsk`) and visible candidate count (`union`).
+
+Run `python -m pytest -q tests/test_competition_expansion.py tests/test_reconnect_sources.py`
+to check quota failures, repeatability, leakage and cache reuse using small
+inventories. With the expanded data, nearer wrong sites occurred at 71 distinct
+fit cuts across 54 neurons. Repeated widths at one cut count once.
