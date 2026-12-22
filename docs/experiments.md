@@ -116,3 +116,10 @@ python -m pytest -q tests/test_edit_audit.py tests/test_edit_compare.py
 - The tree solver rounded tiny weights in its dense input to zero and dropped bridges between coincident nodes. The baseline now supplies a sparse matrix directly to the tree solver. An independent block search checks total tree cost.
 - A missing parent ID larger than every SWC ID caused an out-of-bounds lookup. The loader now rejects missing IDs, duplicates and cycles before traversal.
 - A replay that contained only controls produced a columnless table. A single-cut replay omitted the middle-piece field. Both cases now export summaries, and the original 207-attempt replay retained its five saved tables.
+
+## Surface scoring
+
+After the shape trials, we compared candidate pairs and built controls that
+hold the outer endpoints fixed. The [scoring notes](surface-model.md) retain
+the initial result and the subsequent coordinate correction. The mixed
+training run used the corrected labels and a separate set of crossed queries.
