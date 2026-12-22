@@ -112,3 +112,14 @@ judgments. Context found the accepted pair 47 times and both sites 43 times.
 Skeleton distance found 45 sites. Context fixed two errors and introduced
 four. The original distance rule helped select these historical questions.
 The saved results cannot estimate the accuracy of all added edges.
+
+## Where does the training signal go?
+
+Run `python -m pytest -q tests/test_model_audit.py` for a gradient check at
+fixed weights. With one valid neighbor, softmax over keys always returns
+one. The crossed-query term can train the value projection while both
+query and key gradients are zero. The ordinary events have other neighborhoods.
+
+A replay of 226 batches at the final weights gave a median ranking gradient
+norm of 0.0011. Of 2,783 fit references with competing sites on the right
+pair, only 20 had a nearer wrong site. These came from just 13 distinct cuts.
