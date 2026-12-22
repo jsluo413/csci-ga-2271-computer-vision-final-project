@@ -60,3 +60,17 @@ reviewed site. The body numbers are local to this table. `nsk_distance` is
 the all-node skeleton MST. `distance` uses visible surface centers. The model
 columns require both the accepted fragment pair and the two sites within
 0.5 µm along their respective branches. `context_partner` checks only the pair.
+
+## Competition and writeback
+
+[Historical](competition-real.csv) and [synthetic](competition-synthetic.csv)
+rows record paired site hits at 0.5 µm. Each body and group number is local
+to its table. A group is a neuron in the historical data and a cell-type
+group for simulated cuts. The three widths can repeat one cut. Columns give
+all-node skeleton distance, mixed Context before expansion, expansion with
+the original loss, and the stratified mean and top objectives.
+
+The synthetic set started with 546 attempts. We retained 162 with verifiable
+paths, including 16 without a positive candidate. Another 355 lacked a
+verifiable reference and 29 failed. The ranking subset needs both positive
+and wrong-site alternatives and has 146 comparisons.

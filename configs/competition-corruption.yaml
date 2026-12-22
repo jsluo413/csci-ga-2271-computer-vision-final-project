@@ -1,0 +1,16 @@
+screen:
+  arc_um: [1.0, 3.0]
+  min_nodes: 5
+  min_length_um: 1.5
+  separation_um: 3.0
+  max_ratio: 1.5
+  min_angle_gain_deg: 10
+  direction_um: 2.0
+  per_kind: 2
+  partner: true
+  secondary_um: 0.12
+  secondary_clearance_um: 0.65
+narrow_um: 0.12
+match_rival_width: true
+inset_um: 0.005
+sweep_um: []

@@ -160,3 +160,29 @@ and prediction. Pass the full configuration to `fit_model` and only the
 ```bash
 python -m pytest -q tests/test_reconnect_competition_training.py -k file_to_ranked
 ```
+
+## Fixed widths and projected links
+
+Run `python -m neuromend.competition_writeback` for paired counts, with the
+original mixed Context fit as baseline. The [two tables](../data/README.md#competition-and-writeback)
+have separate denominators. The simulation uses the same 0.35, 0.65 and
+1.00 µm widths regardless of the rival distance. All methods picked the
+right fragment partner in the 162 verifiable simulations, so this comparison
+mainly measures where the link lands.
+
+| Context training | Historical sites / 48 | Simulated sites / 162 |
+| --- | ---: | ---: |
+| Mixed | 43 | 121 |
+| More competing sites | 42 | 134 |
+| More sites and stratified mean | 44 | 130 |
+| More sites and stratified top | 44 | 130 |
+
+One neuron missed all four simulated cuts even after expansion. The additional
+training data corrected 14 sites and lost one in simulation. The historical
+result fell by one. We retained both outcomes.
+
+Use `python -m pytest -q tests/test_competition_holdout.py tests/test_competition_writeback.py`
+to exercise exclusions, unknown winners and node projection. The training
+examples require PyTorch. Recounting saved decisions requires only the base
+installation. Candidate ranking uses verified alternatives. The tree still
+lets an unverified proposal win.

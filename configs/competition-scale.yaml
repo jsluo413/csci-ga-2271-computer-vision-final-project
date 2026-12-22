@@ -1,0 +1,15 @@
+seed: 761222
+vertices: [20000, 140000]
+nodes: [300, 2500]
+max_survey_candidates: 400
+quota: {review: 42}
+per_kind: 3
+screen:
+  arc_um: [1.035, 1.90]
+  min_chord_um: 1.02
+  partner: false
+  max_ratio: 4.5
+  min_angle_gain_deg: null
+  rival_split_um: 0.95
+scale_control:
+  fixed_widths_um: {narrow: 0.35, moderate: 0.65, wide: 1.0}

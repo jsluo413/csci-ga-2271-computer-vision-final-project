@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 
 from neuromend import connection_challenge
+from neuromend.competition_corruption import check_config, variants
+from neuromend.competition_scale_nsk import select
 import yaml
 
 
@@ -74,3 +76,46 @@ def test_duplicate_body_across_census_files(example, monkeypatch):
     monkeypatch.setattr(connection_challenge, "read_csv", repeated)
     with pytest.raises(ValueError, match="Duplicate census"):
         connection_challenge.choose({"out": Path(".")}, opt, pool, set())
+
+
+def test_scale_is_strictly_review_and_every_rival_gets_same_widths(example):
+    _, pool = example
+    opt = read_yaml("configs/competition-scale.yaml")
+    opt["quota"] = {"review": 2}
+    a = connection_challenge.choose({"out": Path(".")}, opt, pool, {"f"})
+    assert a.part.eq("review").all() and a.group.is_unique and "f" not in a.index
+    opt["quota"]["fit"] = 1
+    with pytest.raises(ValueError):
+        connection_challenge.choose({"out": Path(".")}, opt, pool, set())
+
+    cfg = read_yaml("configs/competition-corruption.yaml")
+    cfg["screen"].update(opt["screen"])
+    cfg["bodies"] = [1]
+    cfg["fixed_widths_um"] = opt["scale_control"]["fixed_widths_um"]
+    cohort = pd.DataFrame({"arm": ["explore"], "split": ["train"]}, index=[1])
+    check_config(cfg, {"bodies": [1]}, cohort)
+    for rival in (0.45, 1.26):
+        generated = list(variants(dict(other_um=rival), cfg))
+        assert generated == [(key, width, False) for key, width in cfg["fixed_widths_um"].items()]
+
+    cfg["fixed_widths_um"]["wide"] = cfg["screen"]["min_chord_um"]
+    with pytest.raises(ValueError, match="fixed-scale"):
+        check_config(cfg, {"bodies": [1]}, cohort)
+
+
+def test_nsk_inventory_ignores_answer_and_candidate_coverage():
+    rows = pd.DataFrame(
+        dict(
+            body=["1", "1", "2", "2"],
+            key=["1_a", "1_b", "2_a", "2_b"],
+            part="review",
+            references=[1, 1, 0, 1],
+            covered=[0, 1, 0, 0],
+        )
+    )
+    expected = select(rows)
+    assert list(expected.columns) == ["body", "key"] and list(expected.key) == ["1_a", "1_b", "2_b"]
+    pd.testing.assert_frame_equal(expected, select(rows.assign(covered=0)))
+    assert list(select(rows, 2).key) == ["1_a", "2_b"]
+    with pytest.raises(ValueError, match="review"):
+        select(rows.assign(part="fit"))

@@ -27,7 +27,7 @@ def choose(c, opt, pop, seed_ids):
     pool = eligible.loc[rng.permutation(eligible.index)]
     if "quota" in opt:
         quota = opt["quota"]
-        required = {"fit", "review"}
+        required = {"review"} if "scale_control" in opt else {"fit", "review"}
         if set(quota) != required or any(type(n) is not int or n <= 0 for n in quota.values()):
             raise ValueError("Expected positive quotas for all requested partitions")
         # Stratify by the frozen type partition before any cut or candidate is seen.
